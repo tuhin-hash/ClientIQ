@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:14-alpine
+    container_name: clientiq-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-clientiq_db}
+      POSTGRES_USER: ${POSTGRES_USER:-clientiq}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clientiq_dev_password}
+    ports:
+      - "${POSTGRES_PORT:-5436}:5432"
+    volumes:
+      - clientiq_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-clientiq} -d ${POSTGRES_DB:-clientiq_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: clientiq-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-clientiq}:${POSTGRES_PASSWORD:-clientiq_dev_password}@postgres:5432/${POSTGRES_DB:-clientiq_db}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production-to-a-long-random-secret}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5180,http://127.0.0.1:5180}
+      OLLAMA_ENABLED: ${OLLAMA_ENABLED:-false}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+    ports:
+      - "${BACKEND_PORT:-8010}:8010"
+    command: >
+      sh -c "alembic upgrade head && python -m app.scripts.seed && uvicorn app.main:app --host 0.0.0.0 --port 8010"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8010/api/v1}
+    container_name: clientiq-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5180:80"
+
+volumes:
+  clientiq_pgdata:
