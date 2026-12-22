@@ -1,0 +1,31 @@
+from app.models.entities import (
+    AIRecommendation,
+    ChurnPrediction,
+    Client,
+    ClientActivity,
+    ClientContact,
+    ClientHealthScore,
+    ClientRevenue,
+    Contract,
+    Feedback,
+    ReportHistory,
+    SupportTicket,
+    Task,
+    User,
+)
+
+__all__ = [
+    "User",
+    "Client",
+    "ClientContact",
+    "ClientHealthScore",
+    "ClientActivity",
+    "SupportTicket",
+    "Feedback",
+    "Task",
+    "Contract",
+    "ClientRevenue",
+    "ChurnPrediction",
+    "AIRecommendation",
+    "ReportHistory",
+]
