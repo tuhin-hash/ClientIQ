@@ -108,10 +108,10 @@ export function DashboardPage() {
       {/* Primary KPI Grid (10 executive KPIs required) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Total Clients" value={kpis.total_clients} subtext={`${kpis.churned_clients} churned historical`} icon={Building2} accent="blue" />
-        <StatCard label="Active Clients" value={kpis.active_clients} subtext={`${kpis.renewals_next_60d} renewals ≤60d`} icon={CheckCircle2} accent="teal" />
+        <StatCard label="Active Clients" value={kpis.active_clients} subtext={`${kpis.paused_clients} paused · ${kpis.renewals_next_60d} renewals ≤60d`} icon={CheckCircle2} accent="teal" />
         <StatCard label="Healthy Clients" value={kpis.healthy_clients} subtext="Score 80–100" icon={HeartPulse} accent="emerald" />
         <StatCard label="At-Risk Clients" value={kpis.at_risk_clients} subtext={`${kpis.needs_attention_clients} need attention`} icon={ShieldAlert} accent="rose" />
-        <StatCard label="Avg Health Score" value={`${kpis.avg_health_score}/100`} subtext="Weighted 7-factor model" icon={HeartPulse} accent={kpis.avg_health_score >= 70 ? 'emerald' : 'amber'} />
+        <StatCard label="Avg Health" value={`${kpis.avg_health_score}/100`} subtext="Weighted 7-factor model" icon={HeartPulse} accent={kpis.avg_health_score >= 70 ? 'emerald' : 'amber'} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -128,8 +128,8 @@ export function DashboardPage() {
         <Card className="p-5 xl:col-span-8">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">Retention &amp; MRR Trajectory</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">12-month active portfolio retention rate (%) and monthly recurring revenue</p>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">Retention &amp; Churn Trajectory</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">12-month active portfolio retention rate (%) vs. monthly churn rate (%)</p>
             </div>
             <Badge tone="teal">Live SQL</Badge>
           </div>
@@ -150,8 +150,8 @@ export function DashboardPage() {
                 <XAxis dataKey="month" tick={{ fill: axisColor, fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: axisColor, fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
                 <Tooltip contentStyle={tooltipStyle} />
-                <Area type="monotone" dataKey="retention_rate" name="Retention (%)" stroke="#0D9488" strokeWidth={2.5} fill="url(#retGrad)" />
-                <Area type="monotone" dataKey="churn_rate" name="Monthly Churn (%)" stroke="#EF4444" strokeWidth={2} fill="url(#churnGrad)" />
+                <Area type="monotone" dataKey="retention_rate" name="Retention (%)" stroke="#0D9488" strokeWidth={2.5} fill="url(#retGrad)" animationDuration={300} />
+                <Area type="monotone" dataKey="churn_rate" name="Monthly Churn (%)" stroke="#EF4444" strokeWidth={2} fill="url(#churnGrad)" animationDuration={300} />
               </AreaChart>
             </ResponsiveContainer>
           </div>

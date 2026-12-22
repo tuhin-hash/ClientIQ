@@ -4,6 +4,7 @@ import { apiRequest } from '../lib/api'
 import { formatDate, humanize } from '../lib/format'
 import type { AIResponseItem, ClientListResponse } from '../types'
 import { Badge, Card, LoadingState, PageHeader } from '../components/ui'
+import { MarkdownBrief } from '../components/ui/MarkdownBrief'
 
 const ACTIONS = [
   { id: 'client_summary', label: 'Client Summary', desc: 'Executive overview grounded in live DB records.' },
@@ -28,8 +29,10 @@ export function AiAssistantPage() {
   useEffect(() => {
     apiRequest('/ai/status').then(setOllamaStatus).catch(() => {})
     apiRequest<ClientListResponse>('/clients?page_size=200&sort_by=churn_probability&sort_dir=desc').then((r) => {
-      setClients(r.items.map((c) => ({ id: c.id, company_name: c.company_name })))
-      if (r.items.length > 0) setSelectedClient(String(r.items[0].id))
+      const nonChurned = r.items.filter((c) => c.status !== 'churned')
+      const ordered = nonChurned.length > 0 ? nonChurned : r.items
+      setClients(ordered.map((c) => ({ id: c.id, company_name: `${c.company_name} (${c.churn_risk_tier || 'Unscored'} · ${c.churn_probability ?? 0}%)` })))
+      if (ordered.length > 0) setSelectedClient(String(ordered[0].id))
     })
     apiRequest<AIResponseItem[]>('/ai/history?limit=15').then((h) => {
       setHistory(h)
@@ -145,9 +148,7 @@ export function AiAssistantPage() {
                 <span className="text-xs text-slate-400">{formatDate(active.created_at)}</span>
               </div>
 
-              <pre className="whitespace-pre-wrap rounded-2xl border border-warm-200 bg-warm-50 p-5 font-sans text-sm leading-relaxed text-slate-800 dark:border-charcoal-700 dark:bg-charcoal-850 dark:text-slate-100">
-                {active.response_markdown}
-              </pre>
+              <MarkdownBrief content={active.response_markdown} />
 
               {/* Verified Records Snapshot vs Suggestions */}
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

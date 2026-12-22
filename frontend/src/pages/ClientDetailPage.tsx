@@ -40,6 +40,7 @@ import {
 } from '../lib/format'
 import type { AIResponseItem, ClientDetailResponse } from '../types'
 import { Badge, Card, HealthRing, LoadingState, Modal, Toast } from '../components/ui'
+import { MarkdownBrief } from '../components/ui/MarkdownBrief'
 
 type Tab = 'overview' | 'activities' | 'tickets' | 'feedback' | 'tasks' | 'revenue' | 'ai'
 
@@ -567,9 +568,7 @@ export function ClientDetailPage() {
                 </Badge>
                 <Badge tone="amber">AI-Generated Suggestion</Badge>
               </div>
-              <pre className="whitespace-pre-wrap rounded-2xl border border-warm-200 bg-warm-50 p-5 font-sans text-sm leading-relaxed text-slate-800 dark:border-charcoal-700 dark:bg-charcoal-850 dark:text-slate-100">
-                {aiResult.response_markdown}
-              </pre>
+              <MarkdownBrief content={aiResult.response_markdown} />
             </div>
           ) : (
             <p className="text-sm text-slate-500">Select a brief type above to generate an evidence-backed AI report.</p>

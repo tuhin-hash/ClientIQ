@@ -98,6 +98,13 @@ def _collect_client_facts(db: Session, client: Client) -> Dict[str, Any]:
     avg_nps = round(sum(nps_vals) / len(nps_vals), 1) if nps_vals else None
     neg_fb = [f for f in feedbacks if f.sentiment_label == "negative"]
     days_to_renewal = (client.renewal_date - date.today()).days
+    renewal_phrase = (
+        f"prior renewal {abs(days_to_renewal)}d past ({client.renewal_date.isoformat()}, account churned)"
+        if client.status == "churned" and days_to_renewal < 0
+        else f"renewal overdue by {abs(days_to_renewal)}d ({client.renewal_date.isoformat()})"
+        if days_to_renewal < 0
+        else f"{days_to_renewal} days until renewal ({client.renewal_date.isoformat()})"
+    )
 
     return {
         "client_id": client.id,
@@ -116,6 +123,7 @@ def _collect_client_facts(db: Session, client: Client) -> Dict[str, Any]:
         "onboarding_date": client.onboarding_date.isoformat(),
         "renewal_date": client.renewal_date.isoformat(),
         "days_to_renewal": days_to_renewal,
+        "renewal_phrase": renewal_phrase,
         "owner_name": client.owner.full_name if client.owner else "Unassigned",
         "health_score": health.overall_score if health else None,
         "health_category": health.category if health else None,
@@ -226,8 +234,11 @@ def _deterministic_synthesis(
         suggestions.append(f"Coordinate finance follow-up on payment status ({facts['payment_status'].replace('_', ' ')}).")
     if facts["feature_adoption_rate"] < 65:
         suggestions.append(f"Run an enablement session to lift feature adoption above 70% (currently {facts['feature_adoption_rate']}%).")
-    if facts["days_to_renewal"] <= 60:
-        suggestions.append(f"Initiate renewal readiness & ROI review ({facts['days_to_renewal']} days to renewal).")
+    ren_phrase = facts.get("renewal_phrase") or f"{facts['days_to_renewal']} days to renewal"
+    if facts["days_to_renewal"] <= 60 and facts["status"] != "churned":
+        suggestions.append(f"Initiate renewal readiness & ROI review ({ren_phrase}).")
+    elif facts["status"] == "churned":
+        suggestions.append(f"Conduct a win-back / churn post-mortem review ({ren_phrase}).")
     if facts["negative_feedback_count"] > 0:
         suggestions.append(f"Address {facts['negative_feedback_count']} negative feedback submission(s) during the next check-in.")
     if not suggestions:
@@ -307,7 +318,7 @@ def _deterministic_synthesis(
             f"### Meeting Preparation Brief — {name}\n\n{header_stats}\n\n"
             f"#### Key Talking Points (Grounded in Records)\n"
             f"1. **Adoption & Usage:** {facts['avg_weekly_logins']} weekly logins; {facts['feature_adoption_rate']}% feature adoption.\n"
-            f"2. **Commercial Context:** Renewal on **{facts['renewal_date']}** ({facts['days_to_renewal']} days); payment status `{facts['payment_status']}`.\n"
+            f"2. **Commercial Context:** Renewal timeline — **{ren_phrase}**; payment status `{facts['payment_status']}`.\n"
             f"3. **Customer Voice:** Avg CSAT **{facts['avg_csat'] or 'N/A'}/5**, NPS **{facts['avg_nps'] or 'N/A'}/10**.\n\n"
             f"#### Recent Feedback\n" + ("\n".join(fb_lines) if fb_lines else "- No recent feedback recorded.")
             + "\n\n#### Recent Support Tickets\n" + ("\n".join(tk_lines) if tk_lines else "- No recent tickets recorded.")
